@@ -92,7 +92,7 @@ class _MenuEntryState extends State<_MenuEntry> {
   @override
   Widget build(BuildContext context) {
     final color = widget.selected
-        ? AppColors.accent
+        ? AppColors.accentChipText
         : (_hover ? AppColors.textPrimary : AppColors.textSecondary);
     return MouseRegion(
       cursor: SystemMouseCursors.click,
@@ -107,12 +107,9 @@ class _MenuEntryState extends State<_MenuEntry> {
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           decoration: BoxDecoration(
             color: widget.selected
-                ? AppColors.accentDark.withValues(alpha: 0.6)
-                : (_hover ? AppColors.panelSoft : Colors.transparent),
-            borderRadius: BorderRadius.circular(8),
-            border: widget.selected
-                ? Border.all(color: AppColors.accent.withValues(alpha: 0.28))
-                : null,
+                ? AppColors.accentDark
+                : (_hover ? AppColors.panelHi : Colors.transparent),
+            borderRadius: BorderRadius.circular(AppRadius.card),
           ),
           child: Row(
             children: [

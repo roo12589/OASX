@@ -31,9 +31,12 @@ class I18n {
   static const String task_pin_top = 'Pin Top';
   static const String task_pin_bottom = 'Pin Bottom';
   static const String operation_failed = 'Operation Failed';
-  static const String task_next_run_updated_to = 'Task next run time updated to';
-  static const String update_task_next_run_failed = 'Failed to update task next run time';
-  static const String update_task_run_time_error = 'Error updating task run time';
+  static const String task_next_run_updated_to =
+      'Task next run time updated to';
+  static const String update_task_next_run_failed =
+      'Failed to update task next run time';
+  static const String update_task_run_time_error =
+      'Error updating task run time';
   static const String log = 'Log';
   static const String clear_log = 'Clear Log';
   static const String login = 'Login';
@@ -252,6 +255,8 @@ class I18n {
   static const String daily = 'Daily';
   static const String auto_read = 'Auto read';
   static const String no_task = 'No scheduled task';
+  static const String show_all_tasks = 'Show all tasks';
+  static const String show_scheduled_tasks = 'Show scheduled tasks';
   static const String search_task = 'Search task';
   static const String week_mon = 'Mon';
   static const String week_tue = 'Tue';
@@ -302,6 +307,21 @@ class I18n {
   static const String theme_light = 'Light';
   static const String theme_dark = 'Dark';
 
+  // ---------------------------------- 设置页 ----------------------------------
+  static const String appearance = 'Appearance';
+  static const String language = 'Language';
+  static const String interface = 'Interface';
+  static const String danger_zone = 'Danger zone';
+  static const String accent_color = 'Accent color';
+  static const String accent_color_help =
+      'Applies to buttons, highlights and accents';
+  static const String accent_green = 'Green';
+  static const String accent_blue = 'Blue';
+  static const String accent_indigo = 'Indigo';
+  static const String accent_purple = 'Purple';
+  static const String stop_service = 'Stop service';
+  static const String exit = 'Exit';
+
   // ---------------------------------- 系统通知 ----------------------------------
   static const String system_notify = 'System notify';
   static const String system_notify_help =
@@ -334,4 +354,34 @@ class I18n {
   static const String log_error_rate = 'Error rate';
   static const String auto_scroll = 'Auto scroll';
   static const String copy_log = 'Copy log';
+
+  // ------------------------------ 任务运行统计 ------------------------------
+  static const String log_live = 'Live';
+  static const String task_stats_overview = 'Task Stats Overview';
+  static const String task_run_history = 'Run History';
+  static const String task_runs_empty = 'No task run records yet';
+  static const String task_stats_empty = 'No task statistics yet';
+  static const String runs = 'Runs';
+  static const String success = 'Success';
+  static const String failed = 'Failed';
+  static const String success_rate = 'Success rate';
+  static const String avg_duration = 'Avg duration';
+  static const String total_duration = 'Total duration';
+  static const String duration = 'Duration';
+  static const String today_runs = 'Today runs';
+  static const String today_success = 'Today success';
+  static const String today_failed = 'Today failed';
+  static const String today_avg_duration = 'Today avg duration';
+  static const String last_run = 'Last run';
+  static const String last_status = 'Last status';
+  static const String all_tasks = 'All tasks';
+  static const String all_status = 'All status';
+  static const String last_7_days = 'Last 7 days';
+  static const String last_30_days = 'Last 30 days';
+  static const String load_more = 'Load more';
+  static const String task_daily_detail = 'Daily detail';
+  static const String daily_trend = 'Daily trend';
+  static const String error_message = 'Error message';
+  static const String records_total = 'Total records';
+  static const String retry = 'Retry';
 }

@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:oasx/utils/logger.dart';
 import 'package:oasx/utils/platform_utils.dart';
 import 'package:oasx/api/api_client.dart';
+import 'package:oasx/config/design/app_theme.dart';
 import 'package:oasx/utils/check_version.dart';
 import 'package:oasx/config/translation/i18n_content.dart';
 import 'package:oasx/api/home_model.dart';
@@ -31,14 +32,30 @@ class HomeView extends StatelessWidget {
             (BuildContext context, AsyncSnapshot<ReadmeGithubModel> snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             // 当Future还未完成时，显示加载中的UI
-            return const CircularProgressIndicator();
+            return const Center(
+              child: SizedBox(
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+            );
           } else if (snapshot.hasError) {
             // 当Future发生错误时，显示错误提示的UI
-            return Text('Error: ${snapshot.error}');
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(AppMetrics.pagePadding),
+                child: Text(
+                  'Error: ${snapshot.error}',
+                  textAlign: TextAlign.center,
+                  style: AppText.body.copyWith(color: AppColors.danger),
+                ),
+              ),
+            );
           } else {
             // 当Future成功完成时，显示数据
             String content = snapshot.data?.content ?? githubReadme;
-            return MarkdownWidget(data: content).paddingAll(10);
+            return MarkdownWidget(data: content)
+                .paddingAll(AppMetrics.pagePadding);
           }
         });
   }

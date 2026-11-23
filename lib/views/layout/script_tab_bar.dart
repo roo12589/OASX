@@ -7,6 +7,7 @@ import 'package:oasx/config/translation/i18n_content.dart';
 import 'package:oasx/controller/ctrl_nav.dart';
 import 'package:oasx/model/script_model.dart';
 import 'package:oasx/service/script_service.dart';
+import 'package:oasx/views/common/app_toast.dart';
 import 'package:oasx/views/common/app_widgets.dart';
 
 /// 顶部脚本标签栏。
@@ -29,59 +30,98 @@ class ScriptTabBar extends StatelessWidget {
       if (visible.isEmpty) {
         return Align(
           alignment: Alignment.centerLeft,
-          child: Text(I18n.no_visible_tab.tr, style: AppText.caption),
+          child: Padding(
+            padding: const EdgeInsets.only(left: 4),
+            child: Text(I18n.no_visible_tab.tr, style: AppText.caption),
+          ),
         );
       }
-      return Row(
-        children: [
-          // 固定的「首页」入口：放在标签列表左侧且不参与排序 / 显隐，
-          // 避免所有配置标签把 Home 挤到视野外后回不了首页
-          //（更新器 / 工具页都挂在首页下）。
-          Obx(
-            () => ScriptTabChip(
-              name: 'Home',
-              label: I18n.home.tr,
-              showPower: false,
-              selected: controller.selectedScript.value == 'Home',
-              onTap: () => controller.selectScript('Home'),
+      // 分段式标签栏：浅底 + 1px 细描边 + 圆角 8 + 2px 内边距。
+      // 用 DecoratedBox 而不是 Container 的 decoration，避免描边自动
+      // 计入内边距把 30 高的标签压到 28。
+      return SizedBox(
+        height: 34,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: AppColors.panelSoft,
+            borderRadius: BorderRadius.circular(AppRadius.card),
+            border: Border.all(color: AppColors.borderSoft),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(2),
+            child: Row(
+              children: [
+                // 固定的「首页」入口：放在标签列表左侧且不参与排序 / 显隐，
+                // 避免所有配置标签把 Home 挤到视野外后回不了首页
+                //（更新器 / 工具页都挂在首页下）。
+                Obx(
+                  () => ScriptTabChip(
+                    name: 'Home',
+                    label: I18n.home.tr,
+                    showPower: false,
+                    selected: controller.selectedScript.value == 'Home',
+                    onTap: () => controller.selectScript('Home'),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Expanded(child: _tabs(controller, visible)),
+              ],
             ),
           ),
-          const SizedBox(width: 6),
-          Expanded(child: _tabs(controller, visible)),
-        ],
+        ),
       );
     });
   }
 
   Widget _tabs(NavCtrl controller, List<String> visible) {
-    return ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: EdgeInsets.zero,
-        itemCount: visible.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 5),
-        itemBuilder: (context, i) {
-          final name = visible[i];
-          return Center(
-            // 每个标签自己订阅选中态：ListView 的 sliver 在父级重建时
-            // 不保证重建全部子项，靠外层传值会出现「内容切了但高亮没变」。
-            child: Obx(
-              () => ScriptTabChip(
-                name: name,
-                selected: controller.selectedScript.value == name,
-                onTap: () => controller.selectScript(name),
-              ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // 配置项整体靠右：内容不足时紧贴右侧，超出时从右往左滚动。
+        // 用 ConstrainedBox 撑满可视宽度 + MainAxisAlignment.end，
+        // 避免直接给 ListView 设置对齐导致内容仍从左侧开始。
+        return SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          reverse: true,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minWidth: constraints.maxWidth),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                for (var i = 0; i < visible.length; i++) ...[
+                  if (i > 0) const SizedBox(width: 5),
+                  Center(
+                    // 每个标签自己订阅选中态：ListView 的 sliver 在父级重建时
+                    // 不保证重建全部子项，靠外层传值会出现「内容切了但高亮没变」。
+                    child: Obx(
+                      () => ScriptTabChip(
+                        name: visible[i],
+                        selected: controller.selectedScript.value == visible[i],
+                        onTap: () => controller.selectScript(visible[i]),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
             ),
-          );
-        },
-      );
+          ),
+        );
+      },
+    );
   }
 }
 
 /// 主题按钮左侧的「更多」按钮：添加配置 / 排序（含显隐）/ 全部显示
-class ScriptToolsButton extends StatelessWidget {
+class ScriptToolsButton extends StatefulWidget {
   const ScriptToolsButton({super.key, this.size = 28});
 
   final double size;
+
+  @override
+  State<ScriptToolsButton> createState() => _ScriptToolsButtonState();
+}
+
+class _ScriptToolsButtonState extends State<ScriptToolsButton> {
+  bool _hover = false;
 
   @override
   Widget build(BuildContext context) {
@@ -92,10 +132,10 @@ class ScriptToolsButton extends StatelessWidget {
       return PopupMenuButton<String>(
         tooltip: I18n.more_actions.tr,
         offset: const Offset(0, 34),
-        color: AppColors.panelHi,
+        color: AppColors.panel,
         elevation: 8,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppRadius.card),
           side: BorderSide(color: AppColors.border),
         ),
         itemBuilder: (context) => [
@@ -123,16 +163,25 @@ class ScriptToolsButton extends StatelessWidget {
           ),
         ],
         onSelected: (value) => _onSelected(context, controller, value),
-        child: Container(
-          width: size,
-          height: size,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: AppColors.border),
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          onEnter: (_) => setState(() => _hover = true),
+          onExit: (_) => setState(() => _hover = false),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 120),
+            width: widget.size,
+            height: widget.size,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: _hover ? AppColors.panelHi : Colors.transparent,
+              borderRadius: BorderRadius.circular(AppRadius.chip),
+            ),
+            child: Icon(
+              Icons.more_horiz_rounded,
+              size: 16,
+              color: _hover ? AppColors.textPrimary : AppColors.textSecondary,
+            ),
           ),
-          child: Icon(Icons.more_horiz_rounded,
-              size: 15, color: AppColors.textSecondary),
         ),
       );
     });
@@ -187,6 +236,19 @@ Future<void> showAddConfigDialog(BuildContext context) async {
             initialValue: newName,
             style: AppText.body,
             onChanged: (v) => newName = v,
+            decoration: InputDecoration(
+              isDense: true,
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppRadius.input),
+                borderSide: BorderSide(color: AppColors.border),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppRadius.input),
+                borderSide: BorderSide(color: AppColors.accent),
+              ),
+            ),
           ),
           const SizedBox(height: 10),
           Text(I18n.config_copy_from_exist.tr, style: AppText.label),
@@ -275,7 +337,7 @@ Future<void> showTabOrderSheet(BuildContext context, NavCtrl controller) async {
                   proxyDecorator: (child, index, animation) => Material(
                     color: AppColors.panelHi,
                     elevation: 6,
-                    borderRadius: BorderRadius.circular(9),
+                    borderRadius: BorderRadius.circular(AppRadius.card),
                     child: child,
                   ),
                   itemBuilder: (context, i) {
@@ -419,35 +481,60 @@ class _ScriptTabChipState extends State<ScriptTabChip> {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 130),
           height: 30,
-          padding: const EdgeInsets.only(left: 10, right: 4),
+          padding: EdgeInsets.only(left: 10, right: widget.showPower ? 4 : 10),
           decoration: BoxDecoration(
             color: selected
-                ? AppColors.panelHi
-                : (_hover ? AppColors.panelSoft : Colors.transparent),
-            borderRadius: BorderRadius.circular(9),
+                ? AppColors.panel
+                : (_hover ? AppColors.panelHi : Colors.transparent),
+            borderRadius: BorderRadius.circular(AppRadius.chip),
+            // 始终保留 1px 描边（未选中为透明），避免选中时宽度变化
+            // 导致整排配置项左右“浮动”。
             border: Border.all(
-              color: selected ? AppColors.accent : AppColors.border,
+              color: selected ? AppColors.border : Colors.transparent,
             ),
           ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
+          child: Stack(
+            alignment: Alignment.center,
             children: [
-              Text(
-                widget.label ?? widget.name,
-                style: TextStyle(
-                  fontSize: 11.5,
-                  height: 1.1,
-                  fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-                  color: selected
-                      ? AppColors.textPrimary
-                      : AppColors.textSecondary,
-                ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    widget.label ?? widget.name,
+                    style: TextStyle(
+                      fontSize: 12,
+                      height: 1.1,
+                      letterSpacing: 0.1,
+                      // 选中/未选中保持同一字重，避免文字宽度变化带动标签位移；
+                      // 选中态改由底色、文字色与底部指示条表达。
+                      fontWeight: FontWeight.w500,
+                      color: selected
+                          ? AppColors.textPrimary
+                          : AppColors.textSecondary,
+                    ),
+                  ),
+                  if (widget.showPower) ...[
+                    const SizedBox(width: 6),
+                    _ScriptStatusDot(name: widget.name),
+                    const SizedBox(width: 5),
+                    // 电源开关：点它只切换运行状态，不触发标签切换
+                    ScriptPowerButton(name: widget.name),
+                  ],
+                ],
               ),
-              if (widget.showPower) ...[
-                const SizedBox(width: 6),
-                // 电源开关：点它只切换运行状态，不触发标签切换
-                ScriptPowerButton(name: widget.name),
-              ],
+              if (selected)
+                Positioned(
+                  left: 8,
+                  right: 8,
+                  bottom: 1,
+                  child: Container(
+                    height: 2,
+                    decoration: BoxDecoration(
+                      color: AppColors.accent,
+                      borderRadius: BorderRadius.circular(1),
+                    ),
+                  ),
+                ),
             ],
           ),
         ),
@@ -467,9 +554,9 @@ class _ScriptTabChipState extends State<ScriptTabChip> {
         position.dx + 4,
         position.dy + 4,
       ),
-      color: AppColors.panelHi,
+      color: AppColors.panel,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppRadius.card),
         side: BorderSide(color: AppColors.border),
       ),
       items: [
@@ -522,9 +609,9 @@ class _ScriptTabChipState extends State<ScriptTabChip> {
   }
 }
 
-/// 电源开关：真实控制该脚本的启动/停止
-class ScriptPowerButton extends StatelessWidget {
-  const ScriptPowerButton({super.key, required this.name});
+/// 脚本运行状态点：运行 = 主色、警告 = warning、空闲 = 弱化灰。
+class _ScriptStatusDot extends StatelessWidget {
+  const _ScriptStatusDot({required this.name});
 
   final String name;
 
@@ -532,47 +619,64 @@ class ScriptPowerButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final scriptService = Get.find<ScriptService>();
     return Obx(() {
-      final model = scriptService.findScriptModel(name);
+      final state = scriptService.findScriptModel(name)?.state.value ??
+          ScriptState.inactive;
+      final color = switch (state) {
+        ScriptState.running => AppColors.accent,
+        ScriptState.warning => AppColors.warning,
+        _ => AppColors.textMuted.withValues(alpha: 0.4),
+      };
+      return Container(
+        width: 6,
+        height: 6,
+        decoration: BoxDecoration(shape: BoxShape.circle, color: color),
+      );
+    });
+  }
+}
+
+/// 电源开关：真实控制该脚本的启动/停止
+///
+/// 扁平图标（14px），运行态主色、其它弱化，hover 主色；
+/// 点击只切换运行状态，不触发标签切换。
+class ScriptPowerButton extends StatefulWidget {
+  const ScriptPowerButton({super.key, required this.name});
+
+  final String name;
+
+  @override
+  State<ScriptPowerButton> createState() => _ScriptPowerButtonState();
+}
+
+class _ScriptPowerButtonState extends State<ScriptPowerButton> {
+  bool _hover = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final scriptService = Get.find<ScriptService>();
+    return Obx(() {
+      final model = scriptService.findScriptModel(widget.name);
       final state = model?.state.value ?? ScriptState.inactive;
       final running = state == ScriptState.running;
       final busy = state == ScriptState.updating;
 
-      final Color bg;
-      final Color fg;
-      final Color borderColor;
-      if (running) {
-        bg = AppColors.accent;
-        fg = AppColors.accentFg;
-        borderColor = AppColors.accent;
-      } else if (state == ScriptState.warning) {
-        bg = AppColors.dangerSoft;
-        fg = AppColors.warning;
-        borderColor = AppColors.warning.withValues(alpha: 0.5);
-      } else {
-        bg = AppColors.panelSoft;
-        fg = AppColors.textMuted;
-        borderColor = AppColors.borderStrong;
-      }
+      final color = _hover || running ? AppColors.accent : AppColors.textMuted;
 
       return Tooltip(
         message: running ? I18n.stop_script.tr : I18n.start_script.tr,
         child: MouseRegion(
-          cursor: SystemMouseCursors.click,
+          cursor: busy ? SystemMouseCursors.basic : SystemMouseCursors.click,
+          onEnter: (_) => setState(() => _hover = true),
+          onExit: (_) => setState(() => _hover = false),
           child: GestureDetector(
             onTap: busy ? null : () => _toggle(scriptService),
             behavior: HitTestBehavior.opaque,
-            child: Container(
-              width: 18,
-              height: 18,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: bg,
-                border: Border.all(color: borderColor),
-              ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 1, vertical: 4),
               child: Icon(
                 busy ? Icons.sync_rounded : Icons.power_settings_new_rounded,
-                size: 10,
-                color: fg,
+                size: 14,
+                color: busy ? AppColors.textMuted : color,
               ),
             ),
           ),
@@ -582,16 +686,16 @@ class ScriptPowerButton extends StatelessWidget {
   }
 
   Future<void> _toggle(ScriptService scriptService) async {
-    final model = scriptService.findScriptModel(name);
+    final model = scriptService.findScriptModel(widget.name);
     final running = model?.state.value == ScriptState.running;
     if (running) {
-      await scriptService.stopScript(name);
-      Get.snackbar(I18n.tip.tr, '${I18n.stopping.tr}: $name',
-          duration: const Duration(seconds: 1));
+      await scriptService.stopScript(widget.name);
+      AppToast.info('${I18n.stopping.tr}: ${widget.name}',
+          duration: const Duration(milliseconds: 1400));
     } else {
-      await scriptService.startScript(name);
-      Get.snackbar(I18n.tip.tr, '${I18n.starting.tr}: $name',
-          duration: const Duration(seconds: 1));
+      await scriptService.startScript(widget.name);
+      AppToast.info('${I18n.starting.tr}: ${widget.name}',
+          duration: const Duration(milliseconds: 1400));
     }
   }
 }

@@ -140,17 +140,14 @@ class _NavIconState extends State<_NavIcon> {
           decoration: BoxDecoration(
             color: widget.selected
                 ? AppColors.accentDark
-                : (_hover ? AppColors.panelSoft : Colors.transparent),
-            borderRadius: BorderRadius.circular(10),
-            border: widget.selected
-                ? Border.all(color: AppColors.accent.withValues(alpha: 0.35))
-                : null,
+                : (_hover ? AppColors.panelHi : Colors.transparent),
+            borderRadius: BorderRadius.circular(AppRadius.card),
           ),
           child: Icon(
             widget.icon,
             size: 18,
             color: widget.selected
-                ? AppColors.accent
+                ? AppColors.accentChipText
                 : (_hover ? AppColors.textPrimary : AppColors.textMuted),
           ),
         ),

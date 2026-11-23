@@ -16,4 +16,7 @@ enum StorageKey {
 
   /// 系统通知总开关（bool，默认 false，见 NotificationService）
   systemNotify,
+
+  /// 可选主色（String，默认 green，见 AppAccent）
+  accent,
 }

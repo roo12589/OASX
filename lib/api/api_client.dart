@@ -13,6 +13,7 @@ import 'package:oasx/utils/check_version.dart';
 import 'package:oasx/utils/error_reporter.dart';
 import 'package:oasx/config/constants.dart';
 import 'package:oasx/controller/settings.dart';
+import 'package:oasx/views/common/app_toast.dart';
 import './home_model.dart';
 import './update_info_model.dart';
 
@@ -115,10 +116,10 @@ class ApiClient {
           },
         ));
     if (res.isSuccess && res.data == true) {
-      Get.snackbar(I18n.notify_test_success.tr, '');
+      AppToast.success(I18n.notify_test_success.tr);
       return true;
     }
-    Get.snackbar(I18n.notify_test_failed.tr, res.data.toString());
+    AppToast.error('${I18n.notify_test_failed.tr}: ${res.data}');
     return false;
   }
 
@@ -257,19 +258,90 @@ class ApiClient {
     return res.isSuccess && res.data == true;
   }
 
-// ---------------------------------   Snackbar --------------------------------
+// ---------------------------------  任务运行统计  ----------------------------------
+
+  Future<Map<String, dynamic>?> getStatsOverview(String scriptName,
+      {int days = 7}) {
+    return _getStatistics('/statistics/overview', {
+      'script_name': scriptName,
+      'days': days,
+    });
+  }
+
+  Future<Map<String, dynamic>?> getTaskDailyStats(
+      String scriptName, String taskName,
+      {int days = 14}) {
+    return _getStatistics('/statistics/tasks/daily', {
+      'script_name': scriptName,
+      'task_name': taskName,
+      'days': days,
+    });
+  }
+
+  Future<Map<String, dynamic>?> getTaskRunRecords(
+    String scriptName, {
+    String? taskName,
+    String? status,
+    String? startDate,
+    String? endDate,
+    int limit = 50,
+    int offset = 0,
+  }) {
+    final query = <String, dynamic>{
+      'script_name': scriptName,
+      'limit': limit,
+      'offset': offset,
+    };
+    if (taskName != null && taskName.isNotEmpty) {
+      query['task_name'] = taskName;
+    }
+    if (status != null && status.isNotEmpty) {
+      query['status'] = status;
+    }
+    if (startDate != null && startDate.isNotEmpty) {
+      query['start_date'] = startDate;
+    }
+    if (endDate != null && endDate.isNotEmpty) {
+      query['end_date'] = endDate;
+    }
+    return _getStatistics('/statistics/records', query);
+  }
+
+  /// 统计接口不弹网络错误提示，由页面展示空态；并强制跳过 GET 缓存。
+  Future<Map<String, dynamic>?> _getStatistics(
+      String path, Map<String, dynamic> queryParameters) async {
+    try {
+      final res = await get<dynamic, Map<String, dynamic>>(
+        path,
+        queryParameters: queryParameters,
+        options: buildCacheOptions(Duration.zero, forceRefresh: true),
+      );
+      return res.when(
+        success: (data) => data,
+        failure: (msg, code) {
+          printError(info: 'statistics request failed: $msg | $code');
+          return null;
+        },
+      );
+    } catch (e) {
+      printError(info: 'statistics request error: $e');
+      return null;
+    }
+  }
+
+// ---------------------------------   Toast ----------------------------------
   void showDialog(String title, String content) {
-    Get.snackbar(title, content);
+    AppToast.info(content.isEmpty ? title : '$title: $content',
+        duration: const Duration(seconds: 3));
   }
 
   void showNetErrSnackBar() {
-    Get.snackbar(I18n.network_error.tr, I18n.network_connect_timeout.tr,
-        duration: const Duration(seconds: 2));
+    AppToast.error(
+        '${I18n.network_error.tr}: ${I18n.network_connect_timeout.tr}');
   }
 
   void showNetErrCodeSnackBar(String msg, int code) {
-    Get.snackbar(
-        I18n.network_error.tr, '${I18n.network_error_code.tr}: $code | $msg',
-        duration: const Duration(seconds: 2));
+    AppToast.error(
+        '${I18n.network_error.tr}: ${I18n.network_error_code.tr} $code | $msg');
   }
 }

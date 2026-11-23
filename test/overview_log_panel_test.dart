@@ -76,7 +76,8 @@ void main() {
 
     final text = allVisibleText(tester);
     expect(text.contains(I18n.log), isTrue, reason: '找不到日志 Tab: $text');
-    expect(text.contains(I18n.runtime_log), isTrue);
+    expect(text.contains(I18n.log_live), isTrue);
+    expect(text.contains(I18n.history_log), isTrue);
     expect(text.contains(I18n.task_stats), isTrue);
     expect(text.contains('INFO'), isTrue, reason: '缺少 INFO 行: $text');
     expect(text.contains('ERROR'), isTrue, reason: '缺少 ERROR 行: $text');
@@ -90,18 +91,18 @@ void main() {
     Get.delete<_FakeLogController>(force: true);
   });
 
-  testWidgets('错误日志 Tab 显示 badge 数字', (tester) async {
+  testWidgets('日志 Tab 显示错误 badge 数字', (tester) async {
     final t = stamp(DateTime(2026, 11, 9, 1, 0, 0, 0));
     await pumpPanel(tester, logs: ['$t ERROR boom'], errorCount: 3);
 
     // badge 显示传入的 errorCount
     expect(find.text('3'), findsWidgets);
-    expect(find.text(I18n.error_log), findsOneWidget);
+    expect(find.text(I18n.log), findsOneWidget);
 
     Get.delete<_FakeLogController>(force: true);
   });
 
-  testWidgets('切换到任务统计 Tab 显示统计卡片', (tester) async {
+  testWidgets('切换到任务统计 Tab 显示统计空态', (tester) async {
     final t = stamp(DateTime(2026, 11, 9, 2, 0, 0, 0));
     await pumpPanel(tester, logs: [
       '$t INFO a',
@@ -112,9 +113,9 @@ void main() {
     await tester.tap(find.text(I18n.task_stats));
     await tester.pump(const Duration(milliseconds: 400));
 
-    expect(find.text('Lines'), findsOneWidget);
-    expect(find.text('Errors'), findsOneWidget);
-    expect(find.text('Warnings'), findsOneWidget);
+    // 测试环境没有后端服务，统计页应展示空态与重试按钮而不是报错。
+    expect(find.text(I18n.retry), findsOneWidget);
+    expect(find.text(I18n.task_run_history), findsOneWidget);
 
     Get.delete<_FakeLogController>(force: true);
   });

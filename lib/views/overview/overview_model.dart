@@ -1,4 +1,3 @@
-
 import 'package:oasx/model/task_item_model.dart';
 
 /// 日期分布格：某一天的任务数量
@@ -24,7 +23,7 @@ class TaskRow {
   final TaskRowState state;
 }
 
-enum TaskRowState { running, pending, waiting }
+enum TaskRowState { running, pending, waiting, idle }
 
 String weekdayLabelCn(int weekday) {
   return switch (weekday) {

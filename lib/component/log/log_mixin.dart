@@ -7,6 +7,7 @@ import 'package:get/get.dart';
 import 'package:oasx/component/log/log_store.dart';
 import 'package:oasx/config/translation/i18n_content.dart';
 import 'package:oasx/utils/error_reporter.dart';
+import 'package:oasx/views/common/app_toast.dart';
 
 /// 日志滚动回调。
 ///
@@ -78,7 +79,8 @@ mixin LogMixin on GetxController {
   }
 
   /// 广播滚动（只有可见的那个列表会真正执行 jump）
-  void requestScroll({bool isJump = false, bool force = false, int scrollOffset = -1}) {
+  void requestScroll(
+      {bool isJump = false, bool force = false, int scrollOffset = -1}) {
     for (final cb in List<LogScrollCallback>.from(_scrollCallbacks)) {
       cb(isJump: isJump, force: force, scrollOffset: scrollOffset);
     }
@@ -185,8 +187,8 @@ mixin LogMixin on GetxController {
   void copyLogs() {
     final allLogs = logs.join('\n');
     Clipboard.setData(ClipboardData(text: allLogs));
-    Get.snackbar(I18n.tip.tr, I18n.copy_success.tr,
-        duration: const Duration(seconds: 1));
+    AppToast.success(I18n.copy_success.tr,
+        duration: const Duration(milliseconds: 1400));
   }
 
   void toggleAutoScroll() {

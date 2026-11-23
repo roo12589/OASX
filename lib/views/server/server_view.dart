@@ -239,7 +239,7 @@ class ServerView extends StatelessWidget {
           heroTag: 'START_SERVER',
           elevation: 0,
           backgroundColor: AppColors.accent,
-          foregroundColor: const Color(0xFF06231A),
+          foregroundColor: AppColors.accentFg,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.card),
           ),

@@ -35,7 +35,7 @@ class LoginController extends GetxController {
     if (await ApiClient().testAddress()) {
       Get.offAllNamed('/main');
     } else {
-      Get.snackbar('Error', 'Failed to connect to OAS server');
+      AppToast.error('Failed to connect to OAS server');
     }
   }
 }

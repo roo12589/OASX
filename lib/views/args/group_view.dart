@@ -1,6 +1,6 @@
 part of args;
 
-/// 单个参数分组：暗色玻璃面板 + 可折叠标题行 + 参数行列表
+/// 单个参数分组：扁平面板 + 可折叠标题行 + 参数行列表
 class ArgsGroupPanel extends StatefulWidget {
   const ArgsGroupPanel({
     super.key,
@@ -49,7 +49,7 @@ class _ArgsGroupPanelState extends State<ArgsGroupPanel> {
   Widget _header(int count) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        // 极窄窗口下隐藏数量 chip，保证标题区永远不溢出
+        // 极窄窗口下隐藏数量，保证标题区永远不溢出
         final showCount = constraints.maxWidth >= 180;
         return MouseRegion(
           cursor: SystemMouseCursors.click,
@@ -60,12 +60,12 @@ class _ArgsGroupPanelState extends State<ArgsGroupPanel> {
             onTap: () => setState(() => _expanded = !_expanded),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 120),
+              height: 46,
               padding: const EdgeInsets.symmetric(
                 horizontal: AppMetrics.panelPadding,
-                vertical: 11,
               ),
               decoration: BoxDecoration(
-                color: _headerHover ? AppColors.panelHi : Colors.transparent,
+                color: _headerHover ? AppColors.panelSoft : Colors.transparent,
                 border: _expanded
                     ? Border(
                         bottom:
@@ -89,9 +89,8 @@ class _ArgsGroupPanelState extends State<ArgsGroupPanel> {
                     width: 3,
                     height: 13,
                     decoration: BoxDecoration(
-                      color: _expanded
-                          ? AppColors.accent
-                          : AppColors.borderStrong,
+                      color:
+                          _expanded ? AppColors.accent : AppColors.borderStrong,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -106,16 +105,7 @@ class _ArgsGroupPanelState extends State<ArgsGroupPanel> {
                   ),
                   if (showCount) ...[
                     const SizedBox(width: 8),
-                    AppChip(
-                      label: '$count',
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 7,
-                        vertical: 2,
-                      ),
-                      background: AppColors.panelSoft,
-                      borderColor: AppColors.borderSoft,
-                      textStyle: AppText.caption,
-                    ),
+                    Text('$count', style: AppText.caption),
                   ],
                 ],
               ),

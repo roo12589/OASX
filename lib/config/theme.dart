@@ -186,6 +186,18 @@ ThemeData _build(AppPalette p) {
         ),
       ),
     ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        elevation: 0,
+        backgroundColor: p.accent,
+        foregroundColor: p.accentFg,
+        textStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.button),
+        ),
+      ),
+    ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         foregroundColor: p.textSecondary,
@@ -195,6 +207,24 @@ ThemeData _build(AppPalette p) {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.button),
         ),
+      ),
+    ),
+    switchTheme: SwitchThemeData(
+      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      thumbColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? p.accentFg
+            : p.panel,
+      ),
+      trackColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? p.accent
+            : p.panelHi,
+      ),
+      trackOutlineColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? p.accent
+            : p.borderStrong,
       ),
     ),
     snackBarTheme: SnackBarThemeData(
@@ -254,6 +284,7 @@ ThemeData _build(AppPalette p) {
   );
 }
 
-ThemeData get darkTheme => _build(AppPalette.dark);
+ThemeData get darkTheme => _build(buildPalette(dark: true, accent: currentAccent));
 
-ThemeData get lightTheme => _build(AppPalette.light);
+ThemeData get lightTheme =>
+    _build(buildPalette(dark: false, accent: currentAccent));

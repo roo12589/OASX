@@ -259,6 +259,23 @@ class NavCtrl extends GetxController {
     argsController.loadGroups(config: selectedScript.value, task: menu);
   }
 
+  /// 按任务名直接打开参数配置页。
+  ///
+  /// 与 [switchContent] 不同，这里不做菜单白名单校验：
+  /// 调度器里可能存在菜单未收录、也还没排进队列的任务，
+  /// 它们只能从总览的任务列表进入配置。
+  void openTaskConfig(String task) {
+    if (task.isEmpty) return;
+    if (['Home', 'Overview', 'Updater', 'Tool'].contains(task)) {
+      switchContent(task);
+      return;
+    }
+    selectedMenu.value = task;
+    if (isHomeScript) return;
+    Get.find<ArgsController>()
+        .loadGroups(config: selectedScript.value, task: task);
+  }
+
   // ----------------------------- 配置增删改 -----------------------------
 
   Future<void> addConfig(String newName, String templateName) async {

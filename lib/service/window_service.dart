@@ -1,31 +1,30 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import 'package:get_storage/get_storage.dart';
 import 'package:oasx/utils/platform_utils.dart';
 import 'package:window_manager/window_manager.dart';
 
-class WindowService extends GetxService with WindowListener {
-  // ignore: unused_field
-  final _storage = GetStorage();
-
+/// 窗口初始化。
+///
+/// 保留系统原生标题栏：最小化 / 最大化 / 关闭交给操作系统处理，
+/// 这样高 DPI、贴边分屏、双击标题栏最大化等行为都与系统一致。
+class WindowService extends GetxService {
   @override
   Future<void> onInit() async {
     if (PlatformUtils.isDesktop) {
       await windowManager.ensureInitialized();
-      WindowOptions windowOptions = const WindowOptions(
+      const windowOptions = WindowOptions(
         size: Size(1200, 800),
+        minimumSize: Size(960, 640),
         center: true,
-        backgroundColor: Colors.transparent,
         skipTaskbar: false,
-        titleBarStyle: TitleBarStyle.hidden,
+        title: 'OASX',
+        titleBarStyle: TitleBarStyle.normal,
       );
-      windowManager.waitUntilReadyToShow(windowOptions, () async {
+      await windowManager.waitUntilReadyToShow(windowOptions, () async {
         await windowManager.show();
         await windowManager.focus();
       });
-      windowManager.addListener(this);
     }
     super.onInit();
   }

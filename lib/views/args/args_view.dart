@@ -12,20 +12,25 @@ import 'dart:async';
 import 'package:oasx/config/design/app_theme.dart';
 import 'package:oasx/config/translation/i18n_content.dart';
 import 'package:oasx/controller/args/args_controller.dart';
+import 'package:oasx/views/common/app_toast.dart';
 import 'package:oasx/views/common/app_widgets.dart';
 
 part './group_view.dart';
 part './date_time_picker.dart';
 
-/// 行内控件统一宽度
-const double _argControlWidth = 200;
+/// 行内控件统一宽度（两列布局时右列固定宽度）
+const double _argControlWidth = 220;
 
-/// 参数配置页：暗色玻璃面板风格
+/// 两列布局所需的最小行宽；更窄时改为上下两段，避免横向溢出。
+/// 约等于窗口宽度 560 减去页面与面板的水平内边距。
+const double _argRowStackedWidth = 500;
+
+/// 参数配置页：扁平分组面板 + 两列参数行
 class Args extends StatelessWidget {
   const Args({Key? key}) : super(key: key);
 
   /// 页面内容最大宽度，超出后居中留白
-  static const double _maxContentWidth = 760;
+  static const double _maxContentWidth = 920;
 
   @override
   Widget build(BuildContext context) {
@@ -43,8 +48,7 @@ class Args extends StatelessWidget {
             const hPad = AppMetrics.pagePadding;
             const vPad = AppMetrics.pagePadding;
             final available = constraints.maxWidth - hPad * 2;
-            final width =
-                available.clamp(0.0, _maxContentWidth).toDouble();
+            final width = available.clamp(0.0, _maxContentWidth).toDouble();
             final minHeight = constraints.maxHeight.isFinite
                 ? (constraints.maxHeight - vPad * 3).clamp(0.0, double.infinity)
                 : 0.0;
@@ -69,8 +73,7 @@ class Args extends StatelessWidget {
     });
   }
 
-  Widget _content(
-      ArgsController controller, List<String> names, int total) {
+  Widget _content(ArgsController controller, List<String> names, int total) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -205,40 +208,31 @@ class _ArgumentViewState extends State<ArgumentView> {
     return AppHoverRow(
       padding: const EdgeInsets.symmetric(
         horizontal: AppMetrics.panelPadding,
-        vertical: 9,
+        vertical: 12,
       ),
       radius: 0,
-      hoverColor: AppColors.panelHi,
+      hoverColor: AppColors.panelSoft,
       child: LayoutBuilder(
         builder: (context, constraints) {
-          // 先算出本行可用的控件宽度，空间足够时固定 200
-          final controlWidth = constraints.maxWidth < _argControlWidth
-              ? constraints.maxWidth
-              : _argControlWidth;
-          // 窗口很窄时改为上下两段，避免固定宽度的控件把行挤爆
-          if (constraints.maxWidth < _argControlWidth + 96) {
+          // 窄窗口：左列标题在上、控件占满可用宽度，避免固定列宽横向溢出
+          if (constraints.maxWidth < _argRowStackedWidth) {
             return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 _title(),
                 const SizedBox(height: AppMetrics.gapSmall),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: SizedBox(
-                    width: controlWidth,
-                    child: _form(),
-                  ),
-                ),
+                _form(),
               ],
             );
           }
+          // 宽窗口：左列占剩余宽度，右列控件固定宽度并垂直居中
           return Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Expanded(child: _title()),
               const SizedBox(width: 16),
               SizedBox(
-                width: controlWidth,
+                width: _argControlWidth,
                 child: _form(),
               ),
             ],
@@ -255,7 +249,7 @@ class _ArgumentViewState extends State<ArgumentView> {
       children: [
         Text(
           model.title.tr,
-          style: AppText.body,
+          style: AppText.body.copyWith(fontWeight: FontWeight.w500),
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
         ),
@@ -263,7 +257,7 @@ class _ArgumentViewState extends State<ArgumentView> {
           const SizedBox(height: 3),
           Text(
             description.tr,
-            style: AppText.caption,
+            style: AppText.caption.copyWith(color: AppColors.textMuted),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
@@ -317,15 +311,39 @@ class _ArgumentViewState extends State<ArgumentView> {
   }
 
   Widget _checkbox() {
-    return Checkbox(
-      value: model.value == true,
-      onChanged: onCheckboxChanged,
-      activeColor: AppColors.accent,
-      checkColor: const Color(0xFF06231A),
-      side: BorderSide(color: AppColors.borderStrong, width: 1.2),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
-      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      visualDensity: VisualDensity.compact,
+    return SizedBox(
+      height: 32,
+      child: Checkbox(
+        value: model.value == true,
+        onChanged: onCheckboxChanged,
+        activeColor: AppColors.accent,
+        checkColor: AppColors.accentFg,
+        side: BorderSide(color: AppColors.borderStrong, width: 1.2),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        visualDensity: VisualDensity.compact,
+      ),
+    );
+  }
+
+  /// 输入框统一样式：32 高、圆角 6、1px 描边，聚焦时主色描边。
+  InputDecoration _textDecoration({bool multiline = false}) {
+    OutlineInputBorder border(Color color) => OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadius.input),
+          borderSide: BorderSide(color: color, width: 1),
+        );
+    return InputDecoration(
+      isDense: true,
+      filled: true,
+      fillColor: AppColors.panelSoft,
+      contentPadding: EdgeInsets.symmetric(
+        horizontal: 10,
+        vertical: multiline ? 8 : 6,
+      ),
+      hintStyle: AppText.caption,
+      enabledBorder: border(AppColors.border),
+      focusedBorder: border(AppColors.accent),
+      border: border(AppColors.border),
     );
   }
 
@@ -344,6 +362,7 @@ class _ArgumentViewState extends State<ArgumentView> {
       maxLines: multiline ? null : 1,
       minLines: 1,
       inputFormatters: inputFormatters,
+      decoration: _textDecoration(multiline: multiline),
       onChanged: (value) {
         timer?.cancel();
         timer = Timer(
@@ -359,11 +378,11 @@ class _ArgumentViewState extends State<ArgumentView> {
     final current = model.value?.toString();
     final value = items.contains(current) ? current : null;
     return Container(
-      height: 38,
+      height: 32,
       padding: const EdgeInsets.only(left: 10, right: 6),
       decoration: BoxDecoration(
         color: AppColors.panelSoft,
-        borderRadius: AppRadius.chipR,
+        borderRadius: BorderRadius.circular(AppRadius.input),
         border: Border.all(color: AppColors.border),
       ),
       child: DropdownButtonHideUnderline(
@@ -462,24 +481,7 @@ class _ArgumentViewState extends State<ArgumentView> {
 
 // -----------------------------------------------------------------------------
   void showSnakbar(dynamic value) {
-    Get.snackbar(
-      I18n.setting_saved.tr,
-      "$value",
-      duration: const Duration(seconds: 1),
-      snackPosition: SnackPosition.BOTTOM,
-      margin: const EdgeInsets.all(AppMetrics.gap),
-      backgroundColor: AppColors.panelHi,
-      colorText: AppColors.textPrimary,
-      borderRadius: AppRadius.card,
-      borderColor: AppColors.borderStrong,
-      borderWidth: 1,
-      boxShadows: const [
-        BoxShadow(
-          color: Color(0x66000000),
-          blurRadius: 18,
-          offset: Offset(0, 6),
-        ),
-      ],
-    );
+    AppToast.success(I18n.setting_saved.tr,
+        duration: const Duration(milliseconds: 1200));
   }
 }

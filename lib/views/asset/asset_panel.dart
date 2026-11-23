@@ -113,7 +113,7 @@ class _AssetCellState extends State<_AssetCell> {
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
         decoration: BoxDecoration(
           color: _hover ? AppColors.panelHover : AppColors.panelSoft,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppRadius.card),
           border: Border.all(color: AppColors.borderSoft),
         ),
         child: Row(
@@ -123,7 +123,7 @@ class _AssetCellState extends State<_AssetCell> {
               height: 30,
               decoration: BoxDecoration(
                 color: item.color.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(AppRadius.card),
                 border: Border.all(color: item.color.withValues(alpha: 0.25)),
               ),
               child: Icon(item.icon, size: 16, color: item.color),
@@ -168,7 +168,7 @@ class _AssetCellState extends State<_AssetCell> {
                       height: 1.1,
                       fontWeight: FontWeight.w600,
                       color: AppColors.textPrimary,
-                      fontFeatures: [FontFeature.tabularFigures()],
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
                 ],

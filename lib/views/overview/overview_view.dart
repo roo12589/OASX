@@ -43,18 +43,16 @@ class _DesktopOverview extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final total = constraints.maxWidth;
-        final leftWidth = (total * 0.29).clamp(290.0, 400.0);
-        final rightWidth = (total * 0.35).clamp(320.0, 520.0);
-        final showRight = controller.uiPrefs.showAssetsPanel.value && total >= 1120;
+        // 左列限制在 300–360；窄窗口（< 900）固定收窄到 300，避免中列被挤压
+        final leftWidth =
+            total < 900 ? 300.0 : (total * 0.30).clamp(300.0, 360.0).toDouble();
+        final rightWidth = (total * 0.35).clamp(320.0, 520.0).toDouble();
+        final showRight =
+            controller.uiPrefs.showAssetsPanel.value && total >= 1120;
         final showLeft = total >= 780;
 
         return Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppMetrics.pagePadding,
-            0,
-            AppMetrics.pagePadding,
-            AppMetrics.pagePadding,
-          ),
+          padding: const EdgeInsets.all(AppMetrics.pagePadding),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -63,11 +61,11 @@ class _DesktopOverview extends StatelessWidget {
                   width: leftWidth,
                   child: _LeftColumn(controller: controller),
                 ),
-                const SizedBox(width: AppMetrics.gap),
+                const SizedBox(width: AppMetrics.panelGap),
               ],
               Expanded(child: _CenterColumn(controller: controller)),
               if (showRight) ...[
-                const SizedBox(width: AppMetrics.gap),
+                const SizedBox(width: AppMetrics.panelGap),
                 SizedBox(width: rightWidth, child: const AssetPanel()),
               ],
             ],
@@ -86,22 +84,17 @@ class _PortraitOverview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(
-        AppMetrics.pagePadding,
-        0,
-        AppMetrics.pagePadding,
-        AppMetrics.pagePadding,
-      ),
+      padding: const EdgeInsets.all(AppMetrics.pagePadding),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _CenterColumn(controller: controller, fixedLogHeight: 420),
-          const SizedBox(height: AppMetrics.gap),
+          const SizedBox(height: AppMetrics.panelGap),
           if (controller.uiPrefs.showAssetsPanel.value) ...[
-            SizedBox(height: 300, child: const AssetPanel()),
-            const SizedBox(height: AppMetrics.gap),
+            const SizedBox(height: 300, child: AssetPanel()),
+            const SizedBox(height: AppMetrics.panelGap),
           ],
-          const SizedBox(height: AppMetrics.gap),
+          const SizedBox(height: AppMetrics.panelGap),
           SizedBox(height: 560, child: _LeftColumn(controller: controller)),
         ],
       ),
@@ -128,7 +121,7 @@ class _LeftColumn extends StatelessWidget {
             totalCount: totalCount,
             farthestLabel: controller.farthestTaskLabel,
           ),
-          const SizedBox(height: AppMetrics.gap),
+          const SizedBox(height: AppMetrics.panelGap),
           Expanded(
             child: TaskListPanel(
               rows: controller.buildRows(),
@@ -180,25 +173,24 @@ class _CenterColumn extends StatelessWidget {
       ),
     );
 
-    // 折叠时日志面板只占标题栏高度，让上方横幅可以撑开；
-    // 展开时占满剩余空间。折叠逻辑放在这里，而不是面板内部，
-    // 否则外层 Expanded 仍会把高度撑满（折叠看起来"没反应"）。
+    // 摘要头保持固定高度，不再随折叠状态拉伸；
+    // 展开时日志占满剩余空间，折叠时收成标题栏并停靠在底部。
     return Obx(() {
       final collapsed = controller.collapseLog.value;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // 折叠时让横幅吃掉剩余空间，避免中间留一大块空白
-          if (collapsed) Expanded(child: banner) else banner,
-          const SizedBox(height: AppMetrics.gap),
+          banner,
+          const SizedBox(height: AppMetrics.panelGap),
           if (fixedLogHeight != null)
             SizedBox(
               height: collapsed ? kLogHeaderHeight : fixedLogHeight,
               child: logPanel,
             )
-          else if (collapsed)
-            SizedBox(height: kLogHeaderHeight, child: logPanel)
-          else
+          else if (collapsed) ...[
+            const Spacer(),
+            SizedBox(height: kLogHeaderHeight, child: logPanel),
+          ] else
             Expanded(child: logPanel),
         ],
       );
@@ -206,5 +198,5 @@ class _CenterColumn extends StatelessWidget {
   }
 }
 
-/// 日志面板折叠时保留的高度（标题栏 + 内边距）
-const double kLogHeaderHeight = 62;
+/// 日志面板折叠时保留的高度（44 标题栏 + 1px 分隔线）
+const double kLogHeaderHeight = 45;

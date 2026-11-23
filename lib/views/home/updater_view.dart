@@ -4,6 +4,7 @@ import 'package:styled_widget/styled_widget.dart';
 
 import 'package:oasx/api/update_info_model.dart';
 import 'package:oasx/api/api_client.dart';
+import 'package:oasx/config/design/app_theme.dart';
 import 'package:oasx/config/global.dart';
 
 import 'package:oasx/config/translation/i18n_content.dart';
@@ -40,9 +41,9 @@ class UpdaterView extends StatelessWidget {
     Widget title = <Widget>[
       data.isUpdate!
           ? const Icon(Icons.cloud_download)
-          : const Icon(
+          : Icon(
               Icons.cloud_off,
-              color: Colors.green,
+              color: AppColors.accent,
             ),
       data.isUpdate!
           ? Text(I18n.find_oas_new_version.tr,
@@ -116,7 +117,7 @@ class UpdaterView extends StatelessWidget {
   }
 
   TableBorder get tableBorder =>
-      TableBorder.all(color: Colors.grey, width: 1, style: BorderStyle.solid);
+      TableBorder.all(color: AppColors.borderSoft, width: 1);
 
   Map<int, TableColumnWidth> get columnWidths => const {
         0: FixedColumnWidth(80.0),

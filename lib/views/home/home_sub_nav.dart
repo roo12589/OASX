@@ -8,9 +8,8 @@ import 'package:oasx/controller/home_menu.dart';
 
 /// 首页子页切换条：主页 / 更新器 / 工具。
 ///
-/// 重做 UI 时首页只剩 README 渲染，更新器与工具页变成「有页面没入口」。
-/// 桌面端没有左侧二级菜单，移动端抽屉里也不方便常驻发现，
-/// 所以在内容区顶部固定放一条子页切换，保证入口一眼可见。
+/// 与脚本标签保持同一套分段式视觉：panelSoft 底、1px 细描边、
+/// 选中项 panel 底 + 主色文字 + 2px 底部指示。
 class HomeSubNav extends StatelessWidget {
   const HomeSubNav({super.key});
 
@@ -20,27 +19,31 @@ class HomeSubNav extends StatelessWidget {
       final current = controller.selectedMenu.value;
       return Padding(
         padding: const EdgeInsets.only(bottom: AppMetrics.gap),
-        child: Container(
-          height: 38,
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          decoration: BoxDecoration(
-            color: AppColors.panel,
-            borderRadius: BorderRadius.circular(AppRadius.chip),
-            border: Border.all(color: AppColors.borderSoft),
-          ),
-          child: Row(
-            children: [
-              for (final menu in kHomeMenuOrder) ...[
-                _HomeSubNavItem(
-                  icon: _iconOf(menu),
-                  label: _labelOf(menu),
-                  selected: current == menu,
-                  onTap: () => controller.switchContent(menu),
-                ),
-                const SizedBox(width: 2),
-              ],
-              const Spacer(),
-            ],
+        child: SizedBox(
+          height: 34,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: AppColors.panelSoft,
+              borderRadius: BorderRadius.circular(AppRadius.card),
+              border: Border.all(color: AppColors.borderSoft),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(2),
+              child: Row(
+                children: [
+                  for (final menu in kHomeMenuOrder) ...[
+                    _HomeSubNavItem(
+                      icon: _iconOf(menu),
+                      label: _labelOf(menu),
+                      selected: current == menu,
+                      onTap: () => controller.switchContent(menu),
+                    ),
+                    const SizedBox(width: 2),
+                  ],
+                  const Spacer(),
+                ],
+              ),
+            ),
           ),
         ),
       );
@@ -83,7 +86,7 @@ class _HomeSubNavItemState extends State<_HomeSubNavItem> {
   @override
   Widget build(BuildContext context) {
     final color = widget.selected
-        ? AppColors.accent
+        ? AppColors.textPrimary
         : (_hover ? AppColors.textPrimary : AppColors.textSecondary);
     return MouseRegion(
       cursor: SystemMouseCursors.click,
@@ -98,28 +101,45 @@ class _HomeSubNavItemState extends State<_HomeSubNavItem> {
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(
             color: widget.selected
-                ? AppColors.accentDark.withValues(alpha: 0.6)
-                : (_hover ? AppColors.panelSoft : Colors.transparent),
-            borderRadius: BorderRadius.circular(AppRadius.chip - 3),
-            border: widget.selected
-                ? Border.all(color: AppColors.accent.withValues(alpha: 0.28))
-                : null,
+                ? AppColors.panel
+                : (_hover ? AppColors.panelHi : Colors.transparent),
+            borderRadius: BorderRadius.circular(AppRadius.chip),
+            border:
+                widget.selected ? Border.all(color: AppColors.border) : null,
           ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
+          child: Stack(
+            alignment: Alignment.center,
             children: [
-              Icon(widget.icon, size: 14, color: color),
-              const SizedBox(width: 6),
-              Text(
-                widget.label,
-                style: TextStyle(
-                  fontSize: 12,
-                  height: 1.2,
-                  fontWeight:
-                      widget.selected ? FontWeight.w600 : FontWeight.w400,
-                  color: color,
-                ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(widget.icon, size: 14, color: color),
+                  const SizedBox(width: 6),
+                  Text(
+                    widget.label,
+                    style: TextStyle(
+                      fontSize: 12,
+                      height: 1.2,
+                      fontWeight:
+                          widget.selected ? FontWeight.w600 : FontWeight.w400,
+                      color: color,
+                    ),
+                  ),
+                ],
               ),
+              if (widget.selected)
+                Positioned(
+                  left: 10,
+                  right: 10,
+                  bottom: 1,
+                  child: Container(
+                    height: 2,
+                    decoration: BoxDecoration(
+                      color: AppColors.accent,
+                      borderRadius: BorderRadius.circular(1),
+                    ),
+                  ),
+                ),
             ],
           ),
         ),

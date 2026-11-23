@@ -10,6 +10,7 @@ import 'package:oasx/config/design/app_theme.dart';
 import 'package:oasx/config/translation/i18n_content.dart';
 import 'package:oasx/model/const/storage_key.dart';
 import 'package:oasx/utils/platform_utils.dart';
+import 'package:oasx/views/common/app_toast.dart';
 import 'package:oasx/views/common/app_widgets.dart';
 import 'package:oasx/views/layout/appbar.dart';
 
@@ -32,18 +33,13 @@ class LoginView extends StatelessWidget {
 
   Widget _login(BuildContext context) {
     return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [AppColors.bgDeep, AppColors.bg],
-        ),
-      ),
+      color: AppColors.bg,
       child: LayoutBuilder(
         builder: (BuildContext context, BoxConstraints constraints) {
-          final double minHeight = constraints.maxHeight - 48 > 0
-              ? constraints.maxHeight - 48
-              : 0;
+          final double minHeight =
+              constraints.maxHeight - AppMetrics.titleBarHeight > 0
+                  ? constraints.maxHeight - AppMetrics.titleBarHeight
+                  : 0;
           return SingleChildScrollView(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
             child: ConstrainedBox(
@@ -167,7 +163,7 @@ class LoginView extends StatelessWidget {
       child: ElevatedButton(
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.accent,
-          foregroundColor: const Color(0xFF06231A),
+          foregroundColor: AppColors.accentFg,
           elevation: 0,
           textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
           shape: RoundedRectangleBorder(

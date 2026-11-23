@@ -1,16 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get/get.dart';
 
 import 'package:oasx/config/design/app_theme.dart';
 import 'package:oasx/config/translation/i18n_content.dart';
 import 'package:oasx/model/asset_model.dart';
 
-/// AppColors 现在是转发到 AppPalette 的 getter，依赖 Get.isDarkMode，
-/// 所以测试里必须先初始化 GetX 并显式指定亮/暗。
+/// AppColors 是转发到 AppPalette 的 getter，依赖全局 currentPalette，
+/// 所以测试里必须先显式指定亮/暗与主色。
 void _useTheme({required bool dark}) {
-  applyPalette(dark: dark);
+  applyPalette(dark: dark, accent: AppAccent.green);
 }
+
+double _lum(Color c) => ((c.r * 255) + (c.g * 255) + (c.b * 255)) / 3;
 
 void main() {
   group('调色板', () {
@@ -68,6 +69,53 @@ void main() {
       expect(AppRadius.card, greaterThan(0));
       expect(AppMetrics.gap, greaterThan(0));
       expect(AppMetrics.pagePadding, greaterThan(0));
+    });
+
+    test('圆角层级：面板 > 卡片 > 标签', () {
+      expect(AppRadius.panel, greaterThan(AppRadius.card));
+      expect(AppRadius.card, greaterThan(AppRadius.chip));
+      expect(AppRadius.button, greaterThan(0));
+      expect(AppRadius.input, greaterThan(0));
+    });
+
+    test('面板默认无阴影、1px 描边、圆角 12', () {
+      _useTheme(dark: false);
+      final d = AppDecorations.panel();
+      expect(d.boxShadow, isNull, reason: '极简面板默认不使用阴影');
+      final border = d.border as Border;
+      expect(border.top.width, 1);
+      expect(d.borderRadius, BorderRadius.circular(AppRadius.panel));
+      expect(AppRadius.panel, 12);
+    });
+  });
+
+  group('可选主色', () {
+    test('四种主色在亮/暗下 accent 与 accentFg 对比足够', () {
+      for (final accent in AppAccent.values) {
+        for (final dark in [false, true]) {
+          final p = buildPalette(dark: dark, accent: accent);
+          expect(p.accent, isNot(equals(p.accentFg)));
+          expect((_lum(p.accent) - _lum(p.accentFg)).abs(), greaterThan(60),
+              reason: '${accent.name} dark=$dark 的强调色前景必须可读');
+        }
+      }
+    });
+
+    test('衍生色随主色变化，不写死绿色', () {
+      final green = buildPalette(dark: false, accent: AppAccent.green);
+      for (final accent in AppAccent.values) {
+        if (accent == AppAccent.green) continue;
+        final p = buildPalette(dark: false, accent: accent);
+        expect(p.accent, isNot(equals(green.accent)));
+        expect(p.accentChip, isNot(equals(green.accentChip)));
+      }
+    });
+
+    test('applyPalette 切换主色生效并可恢复', () {
+      applyPalette(dark: false, accent: AppAccent.blue);
+      expect(AppColors.accent, const Color(0xFF2563EB));
+      applyPalette(dark: false, accent: AppAccent.green);
+      expect(AppColors.accent, const Color(0xFF16A34A));
     });
   });
 

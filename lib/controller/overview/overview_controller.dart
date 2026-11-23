@@ -8,6 +8,7 @@ import 'package:oasx/model/script_model.dart';
 import 'package:oasx/model/task_item_model.dart';
 import 'package:oasx/service/script_service.dart';
 import 'package:oasx/service/ui_prefs_service.dart';
+import 'package:oasx/views/common/app_toast.dart';
 import 'package:oasx/views/overview/overview_model.dart';
 import 'package:oasx/views/overview/task_schedule_actions.dart';
 
@@ -42,9 +43,8 @@ class OverviewController extends GetxController with LogMixin {
   }
 
   /// 错误日志计数
-  int get errorCount => logs
-      .where((e) => e.contains('ERROR') || e.contains('CRITICAL'))
-      .length;
+  int get errorCount =>
+      logs.where((e) => e.contains('ERROR') || e.contains('CRITICAL')).length;
 
   /// 左栏日期分布
   List<DateBucket> get dateBuckets => buildDateBuckets(
@@ -97,6 +97,25 @@ class OverviewController extends GetxController with LogMixin {
       if (item.isAllEmpty() || !matches(item)) continue;
       rows.add(TaskRow(model: item, state: TaskRowState.waiting));
     }
+    // 「全部任务」：补上尚未排进调度队列的任务，给它们一个进入配置的入口
+    if (showAll.value && Get.isRegistered<NavCtrl>()) {
+      final shown = rows.map((e) => e.model.taskName).toSet();
+      for (final group in Get.find<NavCtrl>().scriptMenuJson.values) {
+        for (final task in group) {
+          if (task.isEmpty || task == 'Overview' || shown.contains(task)) {
+            continue;
+          }
+          if (keyword.isNotEmpty && !task.toLowerCase().contains(keyword)) {
+            continue;
+          }
+          rows.add(TaskRow(
+            model: TaskItemModel(task, ''),
+            state: TaskRowState.idle,
+          ));
+          shown.add(task);
+        }
+      }
+    }
     rows.sort((a, b) {
       final ta = a.model.nextRunDateTime;
       final tb = b.model.nextRunDateTime;
@@ -123,8 +142,7 @@ class OverviewController extends GetxController with LogMixin {
     if (scriptModel.state.value != ScriptState.running) {
       scriptService.startScript(name);
       clearLog();
-      Get.snackbar(I18n.tip.tr, '${I18n.running.tr}: $name',
-          duration: const Duration(seconds: 2));
+      AppToast.info('${I18n.running.tr}: $name');
     } else {
       scriptService.stopScript(name);
     }
@@ -170,23 +188,16 @@ class OverviewController extends GetxController with LogMixin {
       value,
     );
     if (success) {
-      Get.snackbar(
-        I18n.tip.tr,
-        '$task ${I18n.task_next_run_updated_to.tr}: $value',
-        duration: const Duration(seconds: 1),
-      );
+      AppToast.success('$task ${I18n.task_next_run_updated_to.tr}: $value');
       scriptService.wsService.send(name, 'get_schedule');
     } else {
-      Get.snackbar(
-        I18n.operation_failed.tr,
-        I18n.update_task_next_run_failed.tr,
-        duration: const Duration(seconds: 2),
-      );
+      AppToast.error(I18n.update_task_next_run_failed.tr);
     }
   }
 
   void openTaskSetting(TaskItemModel model) {
     if (model.taskName.isEmpty) return;
-    Get.find<NavCtrl>().switchContent(model.taskName);
+    // 调度列表里可能有菜单未收录的任务，直接按任务名打开配置页
+    Get.find<NavCtrl>().openTaskConfig(model.taskName);
   }
 }

@@ -12,7 +12,7 @@ class AppPanel extends StatelessWidget {
     this.radius = AppRadius.panel,
     this.color,
     this.borderColor,
-    this.shadow = true,
+    this.shadow = false,
     this.clip = false,
   });
 
@@ -97,10 +97,10 @@ class _AppIconButtonState extends State<AppIconButton> {
   Widget build(BuildContext context) {
     final enabled = widget.onPressed != null;
     final tint = widget.selected
-        ? (widget.selectedColor ?? AppColors.textPrimary)
+        ? (widget.selectedColor ?? AppColors.accent)
         : (widget.color ?? AppColors.textSecondary);
     final bg = widget.selected
-        ? AppColors.panelHi
+        ? AppColors.accentDark
         : (_hover && enabled ? AppColors.panelHover : widget.backgroundColor);
 
     final button = MouseRegion(
@@ -115,7 +115,7 @@ class _AppIconButtonState extends State<AppIconButton> {
           height: widget.size,
           decoration: BoxDecoration(
             color: bg ?? Colors.transparent,
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(AppRadius.card),
             border: widget.border
                 ? Border.all(color: AppColors.border, width: 1)
                 : null,
@@ -220,7 +220,7 @@ class AppHoverRow extends StatefulWidget {
     required this.child,
     this.onTap,
     this.padding = const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-    this.radius = 9,
+    this.radius = AppRadius.card,
     this.hoverColor,
     this.margin = EdgeInsets.zero,
   });
@@ -255,7 +255,7 @@ class _AppHoverRowState extends State<AppHoverRow> {
           padding: widget.padding,
           decoration: BoxDecoration(
             color: _hover
-                ? (widget.hoverColor ?? AppColors.panelSoft)
+                ? (widget.hoverColor ?? AppColors.panelHover)
                 : Colors.transparent,
             borderRadius: BorderRadius.circular(widget.radius),
           ),

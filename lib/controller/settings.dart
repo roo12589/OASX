@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 
 import 'package:oasx/utils/check_version.dart';
 import 'package:oasx/config/global.dart';
+import 'package:oasx/views/common/app_toast.dart';
 
 /// language: String ["en-US", "zh-CN", "zh-TW", "ja-JP"]
 /// 关于桌面分辨率的适配： 不知道如何下手
@@ -37,14 +38,14 @@ class SettingsController extends GetxController {
   Future<void> killServer() async {
     final success = await ApiClient().killServer();
     if (success) {
-      Get.snackbar(I18n.kill_server_success.tr, '');
+      AppToast.success(I18n.kill_server_success.tr);
       Get.offAllNamed('/login');
       await Future.wait([
         Get.delete<ScriptService>(force: true),
         Get.delete<NavCtrl>(force: true),
       ]);
     } else {
-      Get.snackbar(I18n.kill_server_failure.tr, '');
+      AppToast.error(I18n.kill_server_failure.tr);
     }
   }
 }

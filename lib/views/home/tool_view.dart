@@ -5,6 +5,7 @@ import 'package:oasx/api/api_client.dart';
 import 'package:oasx/config/design/app_theme.dart';
 import 'package:oasx/config/translation/i18n_content.dart';
 import 'package:oasx/service/notification_service.dart';
+import 'package:oasx/views/common/app_toast.dart';
 import 'package:oasx/views/common/app_widgets.dart';
 
 /// 工具页：原有功能（服务端消息推送测试）+ 新增「系统通知」分区。
@@ -88,9 +89,7 @@ class _SystemNotifySection extends StatelessWidget {
                 ),
                 const SizedBox(width: 10),
                 TextButton.icon(
-                  onPressed: supported
-                      ? () => _reportSample(service)
-                      : null,
+                  onPressed: supported ? () => _reportSample(service) : null,
                   icon: const Icon(Icons.bug_report_outlined, size: 15),
                   label: Text(I18n.system_notify_report_error_test.tr),
                 ),
@@ -107,23 +106,21 @@ class _SystemNotifySection extends StatelessWidget {
       title: 'OASX',
       body: I18n.system_notify_test_content.tr,
     );
-    Get.snackbar(
-      I18n.tip.tr,
-      ok ? I18n.system_notify_test_success.tr : I18n.system_notify_test_failed.tr,
-      duration: const Duration(seconds: 2),
-    );
+    if (ok) {
+      AppToast.success(I18n.system_notify_test_success.tr);
+    } else {
+      AppToast.error(I18n.system_notify_test_failed.tr);
+    }
   }
 
   /// 用一条仿真异常走完整的「异常上报」链路，验证开关生效
   Future<void> _reportSample(NotificationService service) async {
     await service.reportError(I18n.system_notify_sample_error.tr);
-    Get.snackbar(
-      I18n.tip.tr,
-      service.enabled.value
-          ? I18n.system_notify_report_sent.tr
-          : I18n.system_notify_report_off.tr,
-      duration: const Duration(seconds: 2),
-    );
+    if (service.enabled.value) {
+      AppToast.info(I18n.system_notify_report_sent.tr);
+    } else {
+      AppToast.warning(I18n.system_notify_report_off.tr);
+    }
   }
 }
 

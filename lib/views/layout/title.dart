@@ -17,6 +17,14 @@ Widget getTitle() {
   };
 }
 
+/// 品牌字标样式：13 / w700 / 字距 0.3。
+TextStyle get _wordmarkStyle => TextStyle(
+      fontSize: 13,
+      fontWeight: FontWeight.w700,
+      color: AppColors.textPrimary,
+      letterSpacing: 0.3,
+    );
+
 class MainTitleBar extends StatelessWidget {
   const MainTitleBar({Key? key}) : super(key: key);
 
@@ -31,7 +39,7 @@ class MainTitleBar extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           ClipRRect(
-            borderRadius: BorderRadius.circular(7),
+            borderRadius: BorderRadius.circular(AppRadius.chip),
             child: Image.asset(
               'assets/images/Icon-app.png',
               width: 26,
@@ -39,24 +47,15 @@ class MainTitleBar extends StatelessWidget {
               fit: BoxFit.cover,
             ),
           ),
-          const SizedBox(width: 9),
-          Text(
-            'OASX',
-            style: TextStyle(
-              fontSize: 13.5,
-              fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
-              letterSpacing: 1.0,
-            ),
-          ),
+          const SizedBox(width: 8),
+          Text('OASX', style: _wordmarkStyle),
           const SizedBox(width: 10),
-          Container(width: 1, height: 18, color: AppColors.border),
-          const SizedBox(width: 10),
-          Text(
-            name == 'Home' ? 'Home' : name,
-            style: TextStyle(
-              fontSize: 12,
-              color: AppColors.textSecondary,
+          Flexible(
+            child: Text(
+              name == 'Home' ? 'Home' : name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppText.caption.copyWith(color: AppColors.textMuted),
             ),
           ),
         ],
@@ -88,7 +87,7 @@ class _BaseTitle extends StatelessWidget {
             onPressed: onBack ?? () => Get.offAllNamed(Get.previousRoute),
           ),
         ClipRRect(
-          borderRadius: BorderRadius.circular(7),
+          borderRadius: BorderRadius.circular(AppRadius.chip),
           child: Image.asset(
             'assets/images/Icon-app.png',
             width: 26,
@@ -96,24 +95,15 @@ class _BaseTitle extends StatelessWidget {
             fit: BoxFit.cover,
           ),
         ),
-        const SizedBox(width: 9),
-        Text(
-          'OASX',
-          style: TextStyle(
-            fontSize: 13.5,
-            fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary,
-            letterSpacing: 1.0,
-          ),
-        ),
+        const SizedBox(width: 8),
+        Text('OASX', style: _wordmarkStyle),
         const SizedBox(width: 10),
-        Container(width: 1, height: 18, color: AppColors.border),
-        const SizedBox(width: 10),
-        Text(
-          text,
-          style: TextStyle(
-            fontSize: 12,
-            color: AppColors.textSecondary,
+        Flexible(
+          child: Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppText.caption.copyWith(color: AppColors.textMuted),
           ),
         ),
       ],

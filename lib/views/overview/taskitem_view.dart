@@ -13,7 +13,7 @@ import 'package:oasx/views/overview/task_time_quick_editor.dart';
 ///
 /// 交互：
 /// - 点击行 → 打开任务详情
-/// - 点击时间徽章 → 快捷调整运行时间
+/// - 点击时间 → 快捷调整运行时间
 /// - 行内按钮：立即运行 / 立即等待
 /// - 右键 → 置底（一年后）
 class TaskItemView extends StatelessWidget {
@@ -91,7 +91,10 @@ class _TaskRowBodyState extends State<_TaskRowBody> {
   @override
   Widget build(BuildContext context) {
     final running = widget.state == TaskRowState.running;
-    final buried = _isBuried;
+    final buried = _isBuried && !running;
+    final overdue = !running && !buried && _isOverdue;
+    final showActions = _hover || running || _menuOpen;
+
     return MouseRegion(
       cursor: SystemMouseCursors.click,
       onEnter: (_) => setState(() => _hover = true),
@@ -103,75 +106,59 @@ class _TaskRowBodyState extends State<_TaskRowBody> {
         behavior: HitTestBehavior.opaque,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 110),
-          margin: const EdgeInsets.only(bottom: 4),
-          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+          height: 46,
+          padding: const EdgeInsets.only(left: 10, right: 8),
           decoration: BoxDecoration(
             color: running
-                ? AppColors.accentDark.withValues(alpha: 0.45)
-                : (_hover ? AppColors.panelHover : AppColors.panelSoft),
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: running
-                  ? AppColors.accent.withValues(alpha: 0.38)
-                  : (_hover ? AppColors.borderStrong : AppColors.borderSoft),
+                ? AppColors.accentDark
+                : (_hover ? AppColors.panelSoft : Colors.transparent),
+            border: Border(
+              left: BorderSide(
+                width: 2,
+                color: running ? AppColors.accent : Colors.transparent,
+              ),
             ),
           ),
           child: Row(
             children: [
-              // 时间徽章可点：打开快捷调整
-              _TimeBadge(
+              _TimeCell(
                 time: widget.model.timeLabel,
-                date: widget.model.dateLabel,
+                secondaryLabel: _secondaryLabel,
                 running: running,
-                overdue: !running && !buried && _isOverdue,
-                buried: buried && !running,
+                overdue: overdue,
+                buried: buried,
                 onTap: widget.onSetNextRun == null
                     ? null
                     : () => _openTimeEditor(context),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
                       widget.model.taskName.tr,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12.5,
+                      style: AppText.body.copyWith(
                         height: 1.25,
-                        fontWeight:
-                            running ? FontWeight.w600 : FontWeight.w500,
-                        // 置底的任务整行文字变灰
+                        fontWeight: running ? FontWeight.w600 : FontWeight.w500,
                         color: buried
                             ? AppColors.textMuted
                             : AppColors.textPrimary,
                       ),
                     ),
-                    if (running) ...[
-                      const SizedBox(height: 2),
+                    if (_statusLabel != null) ...[
+                      const SizedBox(height: 1),
                       Text(
-                        'RUNNING',
-                        style: TextStyle(
-                          fontSize: 8.5,
-                          height: 1.1,
-                          letterSpacing: 0.8,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.accent,
-                        ),
-                      ),
-                    ] else if (buried) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        I18n.buried.tr,
-                        style: TextStyle(
-                          fontSize: 8.5,
-                          height: 1.1,
-                          letterSpacing: 0.8,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.textMuted,
+                        _statusLabel!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.caption.copyWith(
+                          height: 1.15,
+                          color:
+                              running ? AppColors.accent : AppColors.textMuted,
                         ),
                       ),
                     ],
@@ -180,7 +167,7 @@ class _TaskRowBodyState extends State<_TaskRowBody> {
               ),
               const SizedBox(width: 4),
               _RowActions(
-                highlighted: _hover || running || _menuOpen,
+                highlighted: showActions,
                 onRunNow: widget.onRunNow,
                 onWaitNow: widget.onWaitNow,
                 onOpenSetting: widget.onOpenSetting,
@@ -190,6 +177,20 @@ class _TaskRowBodyState extends State<_TaskRowBody> {
         ),
       ),
     );
+  }
+
+  /// 时间下方的日期 / 相对信息
+  String? get _secondaryLabel {
+    final date = widget.model.dateLabel;
+    if (date != null) return date;
+    return widget.model.nextRunDateTime == null ? null : I18n.today.tr;
+  }
+
+  /// 任务名下方的一行状态说明
+  String? get _statusLabel {
+    if (widget.state == TaskRowState.running) return I18n.running.tr;
+    if (_isBuried) return I18n.buried.tr;
+    return null;
   }
 
   Future<void> _openTimeEditor(BuildContext context) async {
@@ -203,8 +204,7 @@ class _TaskRowBodyState extends State<_TaskRowBody> {
     );
   }
 
-  Future<void> _showContextMenu(
-      BuildContext context, Offset position) async {
+  Future<void> _showContextMenu(BuildContext context, Offset position) async {
     setState(() => _menuOpen = true);
     final result = await showMenu<String>(
       context: context,
@@ -212,7 +212,7 @@ class _TaskRowBodyState extends State<_TaskRowBody> {
           position.dx, position.dy, position.dx + 4, position.dy + 4),
       color: AppColors.panelHi,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppRadius.card),
         side: BorderSide(color: AppColors.border),
       ),
       items: [
@@ -224,8 +224,7 @@ class _TaskRowBodyState extends State<_TaskRowBody> {
         PopupMenuItem<String>(
           value: 'wait',
           height: 34,
-          child: _menuRow(
-              Icons.pause_circle_outline_rounded, I18n.wait_now.tr),
+          child: _menuRow(Icons.pause_circle_outline_rounded, I18n.wait_now.tr),
         ),
         const PopupMenuDivider(),
         PopupMenuItem<String>(
@@ -274,88 +273,78 @@ class _TaskRowBodyState extends State<_TaskRowBody> {
   }
 }
 
-class _TimeBadge extends StatefulWidget {
-  const _TimeBadge({
+/// 左侧时间区：主值 + 日期 caption，点击打开快捷时间调整
+class _TimeCell extends StatefulWidget {
+  const _TimeCell({
     required this.time,
     required this.running,
-    this.date,
-    this.overdue = false,
-    this.buried = false,
+    required this.overdue,
+    required this.buried,
+    this.secondaryLabel,
     this.onTap,
   });
 
   final String time;
-  final String? date;
+  final String? secondaryLabel;
   final bool running;
   final bool overdue;
   final bool buried;
   final VoidCallback? onTap;
 
   @override
-  State<_TimeBadge> createState() => _TimeBadgeState();
+  State<_TimeCell> createState() => _TimeCellState();
 }
 
-class _TimeBadgeState extends State<_TimeBadge> {
+class _TimeCellState extends State<_TimeCell> {
   bool _hover = false;
 
   @override
   Widget build(BuildContext context) {
-    final Color fg;
-    final Color bg;
-    final Color borderColor;
+    final Color timeColor;
     if (widget.running) {
-      fg = const Color(0xFF06231A);
-      bg = AppColors.accent;
-      borderColor = AppColors.accent;
-    } else if (widget.buried) {
-      // 置底：灰色
-      fg = AppColors.textMuted;
-      bg = AppColors.panelSoft;
-      borderColor = AppColors.borderSoft;
+      timeColor = AppColors.accent;
     } else if (widget.overdue) {
-      fg = AppColors.danger;
-      bg = AppColors.dangerSoft;
-      borderColor = AppColors.danger.withValues(alpha: 0.4);
+      timeColor = AppColors.danger;
+    } else if (widget.buried) {
+      timeColor = AppColors.textMuted;
     } else {
-      fg = AppColors.textSecondary;
-      bg = AppColors.panelHi;
-      borderColor = AppColors.border;
+      timeColor = _hover ? AppColors.accent : AppColors.textSecondary;
     }
 
-    final badge = AnimatedContainer(
-      duration: const Duration(milliseconds: 110),
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
-      decoration: BoxDecoration(
-        color: _hover && widget.onTap != null ? AppColors.panelHover : bg,
-        borderRadius: BorderRadius.circular(7),
-        border: Border.all(
-          color: _hover && widget.onTap != null
-              ? AppColors.accent
-              : borderColor,
-        ),
-      ),
+    final Color secondaryColor;
+    if (widget.running) {
+      secondaryColor = AppColors.accent;
+    } else if (widget.overdue) {
+      secondaryColor = AppColors.danger;
+    } else {
+      secondaryColor = AppColors.textMuted;
+    }
+
+    final content = SizedBox(
+      width: 62,
       child: Column(
-        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             widget.time,
-            style: TextStyle(
-              fontSize: 11,
-              height: 1.1,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppText.mono.copyWith(
+              height: 1.15,
               fontWeight: FontWeight.w600,
-              color: fg,
-              fontFeatures: const [FontFeature.tabularFigures()],
+              color: timeColor,
             ),
           ),
-          if (widget.date != null) ...[
+          if (widget.secondaryLabel != null) ...[
             const SizedBox(height: 1),
             Text(
-              widget.date!,
-              style: TextStyle(
-                fontSize: 8.5,
+              widget.secondaryLabel!,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppText.caption.copyWith(
                 height: 1.1,
-                color: fg.withValues(alpha: 0.75),
-                fontFeatures: const [FontFeature.tabularFigures()],
+                color: secondaryColor,
               ),
             ),
           ],
@@ -363,18 +352,18 @@ class _TimeBadgeState extends State<_TimeBadge> {
       ),
     );
 
-    if (widget.onTap == null) return badge;
+    if (widget.onTap == null) return content;
     return MouseRegion(
       cursor: SystemMouseCursors.click,
       onEnter: (_) => setState(() => _hover = true),
       onExit: (_) => setState(() => _hover = false),
       child: GestureDetector(
-        // 只响应时间徽章自身，不触发整行的“打开详情”
+        // 只响应时间区自身，不触发整行的“打开详情”
         onTap: widget.onTap,
         behavior: HitTestBehavior.opaque,
         child: Tooltip(
           message: I18n.adjust_run_time.tr,
-          child: badge,
+          child: content,
         ),
       ),
     );
@@ -389,7 +378,7 @@ class _RowActions extends StatelessWidget {
     this.onOpenSetting,
   });
 
-  /// 鼠标悬停或任务正在运行时高亮；否则低透明度但仍可点
+  /// 悬停或运行中显示；隐藏时仍保留点击命中区域
   final bool highlighted;
   final VoidCallback? onRunNow;
   final VoidCallback? onWaitNow;
@@ -398,30 +387,28 @@ class _RowActions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AnimatedOpacity(
-      duration: const Duration(milliseconds: 130),
-      opacity: highlighted ? 1 : 0.55,
+      duration: const Duration(milliseconds: 120),
+      opacity: highlighted ? 1 : 0,
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // 立即运行
           AppIconButton(
             icon: const Icon(Icons.bolt_rounded, size: 14),
-            size: 23,
+            size: 24,
             tooltip: I18n.run_now.tr,
             onPressed: onRunNow,
           ),
-          const SizedBox(width: 1),
-          // 立即等待
+          const SizedBox(width: 2),
           AppIconButton(
-            icon: const Icon(Icons.pause_circle_outline_rounded, size: 13),
-            size: 23,
+            icon: const Icon(Icons.pause_circle_outline_rounded, size: 14),
+            size: 24,
             tooltip: I18n.wait_now.tr,
             onPressed: onWaitNow,
           ),
-          const SizedBox(width: 1),
+          const SizedBox(width: 2),
           AppIconButton(
-            icon: const Icon(Icons.tune_rounded, size: 13),
-            size: 23,
+            icon: const Icon(Icons.tune_rounded, size: 14),
+            size: 24,
             tooltip: I18n.task_setting.tr,
             onPressed: onOpenSetting,
           ),

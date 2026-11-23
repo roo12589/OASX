@@ -12,8 +12,9 @@ final List<String> dateYears = () {
 final dateMonths = List.generate(
         12, (index) => (index + 1) < 10 ? '0${index + 1}' : '${index + 1}')
     .toList();
-final dateDaysInMonth = List.generate(31,
-        (index) => (index + 1) < 10 ? '0${index + 1}' : '${index + 1}').toList();
+final dateDaysInMonth = List.generate(
+        31, (index) => (index + 1) < 10 ? '0${index + 1}' : '${index + 1}')
+    .toList();
 final dateDaysInWeek =
     List.generate(7, (index) => index < 10 ? '0$index' : '$index').toList();
 final dateHours =
@@ -113,11 +114,11 @@ class DateTimePickerBaseState extends State<DateTimePickerBase> {
         },
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 120),
-          height: 38,
+          height: 32,
           padding: const EdgeInsets.symmetric(horizontal: 10),
           decoration: BoxDecoration(
             color: _isHover ? AppColors.panelHi : AppColors.panelSoft,
-            borderRadius: AppRadius.chipR,
+            borderRadius: BorderRadius.circular(AppRadius.input),
             border: Border.all(
               color: _isHover ? AppColors.borderStrong : AppColors.border,
             ),
